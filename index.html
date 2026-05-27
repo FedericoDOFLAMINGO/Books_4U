@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Biblioteca de Nosotros</title>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-pale: #f5e6c0;
+    --lavender: #b8a9d4;
+    --lavender-light: #d4caec;
+    --dark: #0d0a14;
+    --dark2: #130f1e;
+    --dark3: #1c1630;
+    --ink: #e8dfc8;
+    --parchment: #f0e6cc;
+    --spine1: #6b2d2d;
+    --spine2: #2d4a6b;
+    --spine3: #2d6b4a;
+    --spine4: #6b4a2d;
+    --spine5: #4a2d6b;
+    --spine6: #2d5a6b;
+    --spine7: #6b5a2d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    min-height: 100vh;
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--ink);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* STARFIELD */
+  #starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* AMBIENT GLOW */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 100%, rgba(201,168,76,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 20% 50%, rgba(184,169,212,0.05) 0%, transparent 60%);
+  }
+
+  /* SCENE WRAPPER */
+  #scene {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 3rem 1rem 4rem;
+  }
+
+  /* HEADER */
+  .library-title {
+    font-family: 'Pinyon Script', cursive;
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    color: var(--gold-light);
+    text-align: center;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 40px rgba(201,168,76,0.4), 0 2px 8px rgba(0,0,0,0.8);
+    margin-bottom: 0.3rem;
+    animation: fadeDown 1.4s ease both;
+  }
+
+  .library-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(0.85rem, 2vw, 1.1rem);
+    font-style: italic;
+    color: var(--lavender);
+    text-align: center;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    opacity: 0.8;
+    animation: fadeDown 1.4s 0.3s ease both;
+  }
+
+  /* INSTRUCTION */
+  .instruction {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--gold-pale);
+    text-align: center;
+    margin-bottom: 2.5rem;
+    opacity: 0.7;
+    animation: fadeDown 1.4s 0.6s ease both;
+  }
+
+  /* BOOKSHELF */
+  .shelf-container {
+    width: 100%;
+    max-width: 900px;
+    animation: fadeUp 1.6s 0.5s ease both;
+  }
+
+  .shelf {
+    background: linear-gradient(180deg, #1a1020 0%, #110d1a 100%);
+    border-radius: 4px 4px 0 0;
+    padding: 2rem 2rem 0;
+    position: relative;
+    border: 1px solid rgba(201,168,76,0.15);
+    border-bottom: none;
+  }
+
+  /* shelf wood plank */
+  .shelf::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: -8px; right: -8px;
+    height: 22px;
+    background: linear-gradient(180deg, #3d2b10 0%, #2a1d0a 60%, #1e1408 100%);
+    border-radius: 3px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.7), inset 0 1px 0 rgba(201,168,76,0.2);
+    z-index: 2;
+  }
+
+  .shelf-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    padding-bottom: 22px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* BOOK */
+  .book {
+    position: relative;
+    cursor: pointer;
+    transform-style: preserve-3d;
+    transform: perspective(600px) rotateY(0deg);
+    transition: transform 0.3s ease, filter 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .book:hover {
+    transform: perspective(600px) rotateY(-8deg) translateY(-12px);
+    filter: brightness(1.3);
+    z-index: 10;
+  }
+
+  .book.read .book-spine::after {
+    content: '✓';
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.75rem;
+    color: var(--gold-light);
+    opacity: 0.9;
+  }
+
+  .book-spine {
+    width: 48px;
+    border-radius: 2px 0 0 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 4px;
+    position: relative;
+    box-shadow:
+      inset -4px 0 8px rgba(0,0,0,0.5),
+      inset 3px 0 6px rgba(255,255,255,0.05),
+      4px 4px 12px rgba(0,0,0,0.6);
+    overflow: hidden;
+  }
+
+  .book-spine::before {
+    content: '';
+    position: absolute;
+    left: 4px; top: 0; bottom: 0; width: 2px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .book-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 8px;
+  }
+
+  .book-title-spine {
+    font-family: 'IM Fell English', serif;
+    font-size: 0.7rem;
+    color: var(--gold-pale);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    text-align: center;
+    line-height: 1.3;
+    text-shadow: 0 0 8px rgba(201,168,76,0.5);
+    max-height: 160px;
+    overflow: hidden;
+  }
+
+  /* BOOK MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 10, 0.92);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .book-open {
+    background: linear-gradient(135deg, #1a1228 0%, #120e1e 100%);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 6px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow:
+      0 0 80px rgba(201,168,76,0.15),
+      0 30px 80px rgba(0,0,0,0.8),
+      inset 0 1px 0 rgba(201,168,76,0.2);
+    transform: scale(0.88) translateY(20px);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+  }
+
+  .modal-overlay.active .book-open {
+    transform: scale(1) translateY(0);
+  }
+
+  .book-open-header {
+    padding: 2rem 2rem 0;
+    border-bottom: 1px solid rgba(201,168,76,0.15);
+    margin-bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .book-open-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--lavender);
+    margin-bottom: 0.4rem;
+  }
+
+  .book-open-title {
+    font-family: 'Pinyon Script', cursive;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(201,168,76,0.4);
+    line-height: 1.1;
+    padding-bottom: 1.2rem;
+  }
+
+  .close-btn {
+    background: none;
+    border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    margin-left: 1rem;
+  }
+  .close-btn:hover { background: rgba(201,168,76,0.15); color: var(--gold-light); }
+
+  .book-open-body {
+    padding: 1.8rem 2rem 2.2rem;
+  }
+
+  .book-open-body p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.2rem);
+    font-weight: 300;
+    line-height: 1.9;
+    color: var(--ink);
+    margin-bottom: 1.2rem;
+  }
+
+  .book-open-body p em {
+    font-style: italic;
+    color: var(--lavender-light);
+  }
+
+  .book-open-body .ornament {
+    text-align: center;
+    color: var(--gold);
+    font-size: 1.4rem;
+    letter-spacing: 0.5em;
+    margin: 1.2rem 0;
+    opacity: 0.6;
+  }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    max-width: 900px;
+    width: 100%;
+    margin-top: 2.5rem;
+    animation: fadeUp 1.6s 0.8s ease both;
+  }
+
+  .progress-label {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.85rem;
+    color: var(--lavender);
+    margin-bottom: 0.6rem;
+    text-align: center;
+    letter-spacing: 0.1em;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: visible;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--lavender), var(--gold));
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 10px rgba(201,168,76,0.5);
+    width: 0%;
+  }
+
+  /* FINAL BOOK */
+  #final-section {
+    display: none;
+    margin-top: 4rem;
+    max-width: 780px;
+    width: 100%;
+    animation: riseBook 1.2s cubic-bezier(0.34,1.2,0.64,1) both;
+  }
+
+  @keyframes riseBook {
+    from { opacity: 0; transform: translateY(60px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .final-book-cover {
+    background: linear-gradient(135deg, #1e0d24 0%, #12091a 50%, #1a0d1e 100%);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 8px;
+    padding: 3rem 3rem 3.5rem;
+    position: relative;
+    box-shadow:
+      0 0 120px rgba(201,168,76,0.2),
+      0 40px 100px rgba(0,0,0,0.9),
+      inset 0 1px 0 rgba(201,168,76,0.25),
+      inset 0 -1px 0 rgba(201,168,76,0.1);
+    overflow: hidden;
+  }
+
+  .final-book-cover::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(201,168,76,0.12);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .final-book-cover::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse 70% 50% at 50% 30%, rgba(184,169,212,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .final-title {
+    font-family: 'Pinyon Script', cursive;
+    font-size: clamp(2.5rem, 6vw, 4.2rem);
+    color: var(--gold-light);
+    text-align: center;
+    text-shadow: 0 0 40px rgba(201,168,76,0.5), 0 2px 4px rgba(0,0,0,0.8);
+    margin-bottom: 0.4rem;
+    position: relative; z-index: 1;
+  }
+
+  .final-ornament {
+    text-align: center;
+    color: var(--gold);
+    font-size: 1.2rem;
+    letter-spacing: 0.8em;
+    margin: 1rem 0 2rem;
+    opacity: 0.5;
+    position: relative; z-index: 1;
+  }
+
+  .final-body {
+    position: relative; z-index: 1;
+  }
+
+  .final-body p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.1rem, 2.2vw, 1.25rem);
+    font-weight: 300;
+    line-height: 2;
+    color: var(--ink);
+    margin-bottom: 1.4rem;
+    text-align: justify;
+  }
+
+  .final-body p em {
+    font-style: italic;
+    color: var(--lavender-light);
+  }
+
+  .final-body p strong {
+    font-weight: 600;
+    color: var(--gold-pale);
+  }
+
+  .final-signature {
+    font-family: 'Pinyon Script', cursive;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--gold-light);
+    text-align: right;
+    margin-top: 2rem;
+    text-shadow: 0 0 20px rgba(201,168,76,0.3);
+    position: relative; z-index: 1;
+  }
+
+  .final-hearts {
+    text-align: center;
+    font-size: 1.1rem;
+    letter-spacing: 1em;
+    margin-top: 1.5rem;
+    color: var(--lavender);
+    opacity: 0.6;
+    position: relative; z-index: 1;
+  }
+
+  /* DECORATIVE */
+  .shelf-deco {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+  }
+
+  /* candle */
+  .candle {
+    width: 14px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .candle-body {
+    width: 14px; height: 50px;
+    background: linear-gradient(180deg, #f0e6cc 0%, #d4c89a 100%);
+    border-radius: 2px 2px 1px 1px;
+    position: relative;
+  }
+  .candle-flame {
+    width: 8px; height: 14px;
+    background: radial-gradient(ellipse at 50% 80%, #fff176, #ffb300 40%, #ff6f00 80%, transparent);
+    border-radius: 50% 50% 30% 30%;
+    position: absolute;
+    top: -14px; left: 3px;
+    animation: flicker 1.5s ease-in-out infinite alternate;
+    filter: blur(0.5px);
+  }
+  @keyframes flicker {
+    0% { transform: scaleX(1) scaleY(1) rotate(-2deg); opacity: 0.95; }
+    100% { transform: scaleX(0.85) scaleY(1.1) rotate(2deg); opacity: 1; }
+  }
+
+  /* small figurine / star */
+  .shelf-star {
+    font-size: 1.4rem;
+    color: var(--gold);
+    opacity: 0.4;
+    align-self: center;
+    margin: 0 0.3rem;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.7} }
+
+  /* ANIMATIONS */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.3); border-radius: 3px; }
+
+  /* ── WELCOME SCREEN ── */
+  #welcome-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: #07030f;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+
+  #welcome-screen.hiding {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+  }
+
+  .welcome-particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .w-star {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--gold-pale);
+    border-radius: 50%;
+    animation: wStar 4s ease-in-out infinite;
+    opacity: 0;
+  }
+
+  @keyframes wStar {
+    0% { opacity: 0; transform: scale(0.5); }
+    50% { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.5); }
+  }
+
+  .welcome-inner {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    max-width: 580px;
+  }
+
+  .welcome-pre {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: clamp(0.8rem, 2vw, 0.95rem);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--lavender);
+    margin-bottom: 1.4rem;
+    opacity: 0;
+    animation: fadeDown 1.2s 0.4s ease forwards;
+  }
+
+  .welcome-name {
+    font-family: 'Pinyon Script', cursive;
+    font-size: clamp(3.5rem, 10vw, 6.5rem);
+    color: var(--gold-light);
+    text-shadow: 0 0 60px rgba(201,168,76,0.5), 0 2px 10px rgba(0,0,0,0.9);
+    line-height: 1;
+    margin-bottom: 1.6rem;
+    opacity: 0;
+    animation: fadeDown 1.2s 0.7s ease forwards;
+  }
+
+  .welcome-divider {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 0 auto 1.8rem;
+    opacity: 0;
+    animation: fadeDown 1s 1s ease forwards;
+  }
+
+  .welcome-msg {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.15rem, 3vw, 1.45rem);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.85;
+    color: var(--ink);
+    opacity: 0;
+    animation: fadeDown 1.2s 1.2s ease forwards;
+    margin-bottom: 3rem;
+  }
+
+  .welcome-msg em {
+    color: var(--lavender-light);
+    font-style: normal;
+  }
+
+  .welcome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    background: transparent;
+    border: 1px solid rgba(201,168,76,0.5);
+    color: var(--gold-light);
+    font-family: 'IM Fell English', serif;
+    font-size: 1rem;
+    font-style: italic;
+    letter-spacing: 0.15em;
+    padding: 0.85rem 2.2rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 20px rgba(201,168,76,0.1);
+    opacity: 0;
+    animation: fadeDown 1s 1.8s ease forwards;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .welcome-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(201,168,76,0.07);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+
+  .welcome-btn:hover::before { transform: scaleX(1); }
+  .welcome-btn:hover {
+    border-color: rgba(201,168,76,0.9);
+    box-shadow: 0 0 35px rgba(201,168,76,0.2);
+    color: var(--gold-pale);
+  }
+
+  .welcome-btn svg {
+    width: 16px; height: 16px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* music player pill */
+  #music-player {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    z-index: 50;
+    display: none;
+    align-items: center;
+    gap: 0.7rem;
+    background: linear-gradient(135deg, #1a1228, #120e1e);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 30px;
+    padding: 0.5rem 1rem 0.5rem 0.6rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    cursor: pointer;
+    transition: border-color 0.3s;
+  }
+  #music-player:hover { border-color: rgba(201,168,76,0.6); }
+
+  .music-icon {
+    width: 32px; height: 32px;
+    background: rgba(201,168,76,0.12);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  #music-player:hover .music-icon { background: rgba(201,168,76,0.22); }
+
+  .music-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 16px;
+  }
+  .music-bars span {
+    display: block;
+    width: 3px;
+    background: var(--gold);
+    border-radius: 2px;
+    animation: bar 0.8s ease-in-out infinite alternate;
+  }
+  .music-bars span:nth-child(1) { height: 6px;  animation-delay: 0s; }
+  .music-bars span:nth-child(2) { height: 14px; animation-delay: 0.15s; }
+  .music-bars span:nth-child(3) { height: 9px;  animation-delay: 0.3s; }
+  .music-bars span:nth-child(4) { height: 12px; animation-delay: 0.1s; }
+
+  #music-player.paused .music-bars span { animation-play-state: paused; opacity: 0.4; }
+
+  @keyframes bar {
+    from { transform: scaleY(0.4); }
+    to   { transform: scaleY(1); }
+  }
+
+  .music-label {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.78rem;
+    color: var(--lavender);
+    white-space: nowrap;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .book-spine { width: 38px; }
+    .shelf { padding: 1.2rem 1rem 0; }
+    .book-open-header, .book-open-body { padding: 1.4rem 1.4rem; }
+    .final-book-cover { padding: 2rem 1.5rem 2.5rem; }
+  }
+
+  /* unlock glow on books */
+  .book.read .book-spine {
+    box-shadow:
+      inset -4px 0 8px rgba(0,0,0,0.4),
+      inset 3px 0 6px rgba(255,255,255,0.08),
+      4px 4px 12px rgba(0,0,0,0.5),
+      0 0 15px rgba(201,168,76,0.25);
+  }
+
+  .unlock-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #1e1630, #120f1e);
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold-light);
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.95rem;
+    padding: 0.8rem 1.8rem;
+    border-radius: 4px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    z-index: 200;
+    opacity: 0;
+    transition: all 0.4s ease;
+    pointer-events: none;
+    text-align: center;
+  }
+  .unlock-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes floatUp {
+    0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
+    50% { transform: translateY(-40px) scale(1.2); opacity: 0.8; }
+  }
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" src="book.mp3" loop></audio>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome-screen">
+  <div class="welcome-particles" id="welcomeParticles"></div>
+  <div class="welcome-inner">
+    <div class="welcome-pre">Para ti, mi niña</div>
+    <div class="welcome-name">Angela</div>
+    <div class="welcome-divider">✦</div>
+    <div class="welcome-msg">
+      <em>Te quiero, y aunque siempre te lo diga,<br>
+      cada vez que te lo digo es insuficiente,<br>
+      porque ni paro de quererte.</em>
+    </div>
+    <button class="welcome-btn" onclick="enterLibrary()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Abrir la biblioteca
+    </button>
+  </div>
+</div>
+
+<canvas id="starfield"></canvas>
+<div class="ambient"></div>
+
+<div id="scene">
+  <div class="library-title">La Biblioteca de Nosotros</div>
+  <div class="library-subtitle">Una historia escrita en cada página</div>
+  <p class="instruction">Abre cada libro y descubre lo que guarda entre sus páginas ✦</p>
+
+  <div class="shelf-container">
+    <div class="shelf">
+      <div class="shelf-row" id="bookRow">
+        <!-- Books rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <p class="progress-label" id="progressLabel">Has abierto 0 de 7 libros</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- FINAL BOOK -->
+  <div id="final-section">
+    <div class="final-book-cover">
+      <div class="final-title">Para Angy, con todo mi amor</div>
+      <div class="final-ornament">✦ ✦ ✦</div>
+      <div class="final-body">
+        <p>
+          Si tuviera que describir lo que eres para mí, necesitaría más palabras de las que existen. Pero lo intentaré de todas formas, porque te mereces que alguien lo intente.
+        </p>
+        <p>
+          Eres la persona que me enseñó que el amor no es solo un sentimiento que llega: es algo que se construye todos los días, con las conversaciones de madrugada, con los momentos ridículos que solo nosotros entendemos, con cada vez que me miras y yo siento que el mundo tiene sentido.
+        </p>
+        <p>
+          <em>Eres mi calma cuando todo se acelera. Eres el ruido bonito cuando todo está demasiado quieto.</em> No sé cómo haces eso al mismo tiempo, pero lo haces, y es uno de los miles de misterios que me encantan de ti.
+        </p>
+        <p>
+          Significas para mí lo que significa encontrar un libro que no quieres terminar nunca. Cada página contigo es mejor que la anterior, y siempre quiero saber qué sigue. <strong>Quiero seguir leyendo esta historia contigo el tiempo que me des.</strong>
+        </p>
+        <p>
+          Te quiero cuando estás feliz y cuando estás cansada. Te quiero cuando tienes razón y cuando no la tienes. Te quiero en todos los tonos y en todos los capítulos. No existe una versión de ti que no quiera.
+        </p>
+        <p>
+          Esta pequeña biblioteca no alcanza para todo lo que te diría, pero espero que cada libro que abriste hoy te haya recordado que hay alguien que piensa en ti de formas en que las palabras a veces se quedan cortas.
+        </p>
+        <p>
+          <em>Gracias por existir. Gracias por estar. Gracias por ser tú.</em>
+        </p>
+      </div>
+      <div class="final-signature">Con todo, Fernando</div>
+      <div class="final-hearts">♡ ♡ ♡</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="book-open" id="modalContent">
+    <div class="book-open-header">
+      <div>
+        <div class="book-open-number" id="modalNumber"></div>
+        <div class="book-open-title" id="modalTitle"></div>
+      </div>
+      <button class="close-btn" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="book-open-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="unlock-toast" id="toast"></div>
+
+<script>
+// STARFIELD
+const canvas = document.getElementById('starfield');
+const ctx = canvas.getContext('2d');
+let stars = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      alpha: Math.random() * 0.7 + 0.1,
+      speed: Math.random() * 0.3 + 0.05,
+      twinkle: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+function drawStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(s => {
+    s.twinkle += 0.015;
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(s.twinkle));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(248,240,220,${a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+
+resizeCanvas(); initStars(); drawStars();
+window.addEventListener('resize', () => { resizeCanvas(); initStars(); });
+
+// BOOKS DATA
+const books = [
+  {
+    color: 'var(--spine1)',
+    height: 210,
+    title: 'El Primer Instante',
+    short: 'I',
+    content: `<p>Hay un momento exacto que recuerdo con una claridad que me asusta un poco. No fue algo dramático, no hubo música de fondo ni luz perfecta. Simplemente te vi y algo dentro de mí dijo: <em>esta persona importa</em>.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>No supe en ese entonces cuánto. Ahora sí lo sé. Ese primer instante fue el inicio de algo que hoy no cambiaría por nada en el mundo.</p>
+    <p>Fuiste la persona que menos esperaba y la que más necesitaba. Y eso, Angy, es algo que no me cansaré de agradecer.</p>`
+  },
+  {
+    color: 'var(--spine2)',
+    height: 230,
+    title: 'Las Conversaciones',
+    short: 'II',
+    content: `<p>Podría hablar contigo horas y sentir que pasaron minutos. Hay algo en la forma en que piensas, en cómo dices las cosas, en la manera en que te ríes en medio de una oración, que me tiene completamente atrapado.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Contigo aprendí que no hay tema pequeño ni conversación sin importancia. <em>Todo lo que dices vale la pena escucharlo</em>, guardarlo, pensarlo después cuando estoy solo.</p>
+    <p>Eres la persona con quien más quiero hablar. Siempre.</p>`
+  },
+  {
+    color: 'var(--spine3)',
+    height: 195,
+    title: 'Tu Forma de Ser',
+    short: 'III',
+    content: `<p>Eres de esas personas que hacen todo con una intensidad tranquila. No es que hagas ruido, es que dejas huella. En cada lugar donde estás, en cada persona que te conoce, hay algo de ti que se queda.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Me encanta la forma en que te importa lo que te importa. Me encanta que eres honesta, que eres fuerte aunque a veces no lo parezca, que llevas el mundo con una gracia que hace que yo quiera ser mejor persona.</p>
+    <p><em>Eres extraordinaria, Angy. Y te lo digo en serio.</em></p>`
+  },
+  {
+    color: 'var(--spine4)',
+    height: 220,
+    title: 'Los Momentos Nuestros',
+    short: 'IV',
+    content: `<p>Tenemos momentos que no existen en ningún otro lado del universo. Esas cosas que solo nosotros entendemos, esos chistes que no le explicaríamos a nadie, esas noches que se sienten como si el tiempo se hubiera detenido solo para nosotros.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Me quedo con cada uno de esos momentos como si fueran páginas de un libro que no quiero olvidar. <em>Colecciono todo lo que vivimos juntos</em> y lo guardo en el lugar donde guardo lo que más valoro.</p>
+    <p>Tú eres de lo mejor que me ha pasado. Y los momentos contigo, son de los mejores momentos de mi vida.</p>`
+  },
+  {
+    color: 'var(--spine5)',
+    height: 240,
+    title: 'Lo que me Das',
+    short: 'V',
+    content: `<p>Con tu presencia me das algo que no sabía que me faltaba: <em>certeza</em>. Esa sensación de que hay alguien que está de tu lado, que te ve de verdad, que te elige aunque también podría no hacerlo.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Me das paz cuando estoy en caos. Me das risa cuando me tomo demasiado en serio. Me das perspectiva cuando me pierdo en mis propias vueltas. No sé si te das cuenta de todo lo que aportas con solo estar.</p>
+    <p>Pero yo sí me doy cuenta. Y te lo digo porque lo mereces saber: <strong>me haces bien, Angy. Mucho bien.</strong></p>`
+  },
+  {
+    color: 'var(--spine6)',
+    height: 205,
+    title: 'Lo que Siento',
+    short: 'VI',
+    content: `<p>A veces me quedo sin palabras exactas para describir lo que siento cuando pienso en ti. No es solo que te quiero, aunque eso también. Es algo más amplio, más tranquilo y al mismo tiempo más intenso.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Es querer que te vaya bien en todo. Es querer estar cuando las cosas se pongan difíciles. Es querer celebrar cada cosa tuya como si fuera mía. Es querer verte crecer y crecer contigo.</p>
+    <p><em>Es querer más tiempo contigo. Siempre más tiempo.</em></p>`
+  },
+  {
+    color: 'var(--spine7)',
+    height: 225,
+    title: 'Lo que Viene',
+    short: 'VII',
+    content: `<p>No sé exactamente lo que depara el futuro, nadie lo sabe. Pero sí sé lo que quiero: quiero que estés en él. Quiero seguir construyendo cosas contigo, seguir descubriendo quién eres y quién soy yo cuando estoy a tu lado.</p>
+    <div class="ornament">— ✦ —</div>
+    <p>Quiero días tranquilos y aventuras inesperadas. Quiero los momentos ridículos y los que importan de verdad. <em>Quiero todo eso contigo, Angy.</em></p>
+    <p>Este libro no tiene última página todavía. Y eso es lo más bonito de todo.</p>`
+  }
+];
+
+let readBooks = new Set();
+const TOTAL = books.length;
+
+function renderBooks() {
+  const row = document.getElementById('bookRow');
+  row.innerHTML = '';
+
+  // candle left
+  const candleL = document.createElement('div');
+  candleL.className = 'shelf-deco';
+  candleL.innerHTML = `<div class="candle"><div class="candle-flame"></div><div class="candle-body"></div></div>`;
+  row.appendChild(candleL);
+
+  books.forEach((b, i) => {
+    const el = document.createElement('div');
+    el.className = 'book' + (readBooks.has(i) ? ' read' : '');
+    el.style.setProperty('--h', b.height + 'px');
+    el.innerHTML = `
+      <div class="book-spine" style="height:${b.height}px; background: linear-gradient(90deg, ${b.color} 0%, color-mix(in srgb, ${b.color} 70%, black) 100%);">
+        <span class="book-number">${b.short}</span>
+        <span class="book-title-spine">${b.title}</span>
+      </div>`;
+    el.addEventListener('click', () => openBook(i));
+    row.appendChild(el);
+
+    // star between some books
+    if (i === 1 || i === 4) {
+      const star = document.createElement('span');
+      star.className = 'shelf-star';
+      star.textContent = '✦';
+      row.appendChild(star);
+    }
+  });
+
+  // candle right
+  const candleR = document.createElement('div');
+  candleR.className = 'shelf-deco';
+  candleR.innerHTML = `<div class="candle"><div class="candle-flame"></div><div class="candle-body"></div></div>`;
+  row.appendChild(candleR);
+}
+
+function openBook(idx) {
+  const b = books[idx];
+  document.getElementById('modalNumber').textContent = `Capítulo ${b.short}`;
+  document.getElementById('modalTitle').textContent = b.title;
+  document.getElementById('modalBody').innerHTML = b.content;
+
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.add('active');
+  overlay.dataset.idx = idx;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModalDirect();
+}
+
+function closeModalDirect() {
+  const overlay = document.getElementById('modalOverlay');
+  const idx = parseInt(overlay.dataset.idx);
+
+  if (!readBooks.has(idx)) {
+    readBooks.add(idx);
+    renderBooks();
+    updateProgress();
+  }
+
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function updateProgress() {
+  const count = readBooks.size;
+  const pct = (count / TOTAL) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent =
+    count < TOTAL
+      ? `Has abierto ${count} de ${TOTAL} libros`
+      : '✦ Has leído todos los capítulos ✦';
+
+  if (count === TOTAL) {
+    setTimeout(revealFinalBook, 800);
+  }
+}
+
+function revealFinalBook() {
+  const sec = document.getElementById('final-section');
+  sec.style.display = 'block';
+  sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('✦ El último libro ha sido revelado ✦');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// WELCOME SCREEN
+function enterLibrary() {
+  const music = document.getElementById('bgMusic');
+  music.volume = 0.5;
+  music.play().catch(() => {});
+  const ws = document.getElementById('welcome-screen');
+  ws.classList.add('hiding');
+  setTimeout(() => { ws.style.display = 'none'; }, 800);
+}
+
+// Welcome particles
+(function spawnParticles() {
+  const container = document.getElementById('welcomeParticles');
+  if (!container) return;
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.style.cssText = `
+      position:absolute;
+      width:${2 + Math.random()*3}px;
+      height:${2 + Math.random()*3}px;
+      border-radius:50%;
+      background:rgba(201,168,76,${0.2 + Math.random()*0.5});
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      animation: floatUp ${4 + Math.random()*6}s ${Math.random()*4}s infinite ease-in-out;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+renderBooks();
+updateProgress();
+</script>
+</body>
+</html>
